@@ -1,0 +1,92 @@
+// Custom theme variables
+$font-family-sans-serif: 'DM Sans', system-ui, -apple-system, sans-serif;
+$primary: #2563eb;
+$success: #16a34a;
+$warning: #f59e0b;
+$info: #0ea5e9;
+$danger: #dc2626;
+$secondary: #64748b;
+$body-bg: #f1f5f9;
+$card-border-radius: 0.75rem;
+$border-radius: 0.5rem;
+
+@import 'bootstrap/scss/bootstrap';
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// Refined cards
+.card {
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+// Table headers — refined gradient instead of flat black
+.table-dark th {
+  background: linear-gradient(135deg, #1e293b, #334155) !important;
+  border-color: #475569 !important;
+  font-weight: 500;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+// Smooth buttons
+.btn {
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+.btn-primary {
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
+}
+
+// Status badges
+.badge {
+  font-weight: 500;
+  padding: 0.35em 0.65em;
+  border-radius: 6px;
+}
+
+.badge-pending { background-color: $warning; color: #000; }
+.badge-inprogress { background-color: $info; color: #fff; }
+.badge-completed { background-color: $success; color: #fff; }
+.badge-cancelled { background-color: $secondary; color: #fff; }
+
+// Filter card
+.card-body .form-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+// Modals
+.modal-content {
+  border: none;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+  border-radius: 0.75rem;
+}
+
+.modal-header {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.modal-footer {
+  border-top: 1px solid #e2e8f0;
+}
+
+// Misc
+.cursor-pointer { cursor: pointer; }
+
+.modal-backdrop-custom {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1040;
+}
