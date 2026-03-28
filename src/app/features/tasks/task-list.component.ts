@@ -4,7 +4,8 @@ import { NgFor, NgIf, NgClass, DatePipe } from '@angular/common';
 import { AuthService } from '../../core/services/auth.service';
 import { TaskService } from '../../core/services/task.service';
 import { EmployeeService } from '../../core/services/employee.service';
-import { Task, Employee, QueryParams, TaskStatus } from '../../core/models/task.model';
+import { DepartmentService } from '../../core/services/department.service';
+import { Task, Employee, Department, QueryParams, TaskStatus } from '../../core/models/task.model';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { SearchFilterComponent, SearchFilterState } from '../../shared/components/search-filter.component';
 
@@ -20,9 +21,11 @@ import { SearchFilterComponent, SearchFilterState } from '../../shared/component
       </div>
 
       <app-search-filter
-        [sortOptions]="[{value:'id',label:'ID'},{value:'title',label:'Title'},{value:'createdAt',label:'Created'},{value:'taskStatusId',label:'Status'}]"
+        [sortOptions]="[{value:'id',label:'ID'},{value:'title',label:'Title'},{value:'createdAt',label:'Created'},{value:'taskStatusId',label:'Status'},{value:'departmentId',label:'Department'}]"
         filterLabel="Status"
         [filterOptions]="[{value:'1',label:'Pending'},{value:'2',label:'In Progress'},{value:'3',label:'Completed'},{value:'4',label:'Cancelled'}]"
+        secondFilterLabel="Department"
+        [secondFilterOptions]="departmentFilterOptions"
         (search)="onFilterSearch($event)"
         (filterChange)="onFilterSearch($event)">
       </app-search-filter>
@@ -40,6 +43,7 @@ import { SearchFilterComponent, SearchFilterState } from '../../shared/component
             <tr>
               <th>ID</th>
               <th>Title</th>
+              <th>Department</th>
               <th>Assigned To</th>
               <th>Status</th>
               <th>Created By</th>
@@ -51,6 +55,7 @@ import { SearchFilterComponent, SearchFilterState } from '../../shared/component
             <tr *ngFor="let task of tasks">
               <td>{{ task.id }}</td>
               <td>{{ task.title }}</td>
+              <td>{{ task.departmentName }}</td>
               <td>{{ task.assignedToName }}</td>
               <td>
                 <span class="badge" [ngClass]="getStatusBadge(task.taskStatusId)">
@@ -72,7 +77,7 @@ import { SearchFilterComponent, SearchFilterState } from '../../shared/component
               </td>
             </tr>
             <tr *ngIf="tasks.length === 0">
-              <td colspan="8" class="text-center text-muted">No tasks found.</td>
+              <td colspan="9" class="text-center text-muted">No tasks found.</td>
             </tr>
           </tbody>
         </table>
@@ -106,6 +111,15 @@ import { SearchFilterComponent, SearchFilterState } from '../../shared/component
               <textarea class="form-control" [(ngModel)]="createForm.description" rows="3"></textarea>
             </div>
             <div class="mb-3">
+              <label class="form-label">Department *</label>
+              <select class="form-select" [(ngModel)]="createForm.departmentId">
+                <option [ngValue]="0" disabled>Select department</option>
+                <option *ngFor="let dept of departments" [ngValue]="dept.id">
+                  {{ dept.name }}
+                </option>
+              </select>
+            </div>
+            <div class="mb-3">
               <label class="form-label">Assigned To</label>
               <select class="form-select" [(ngModel)]="createForm.assignedToId">
                 <option [ngValue]="0" disabled>Select employee</option>
@@ -117,7 +131,7 @@ import { SearchFilterComponent, SearchFilterState } from '../../shared/component
           </div>
           <div class="modal-footer">
             <button class="btn btn-secondary" (click)="showCreateModal = false">Cancel</button>
-            <button class="btn btn-primary" (click)="createTask()" [disabled]="!createForm.title">Create</button>
+            <button class="btn btn-primary" (click)="createTask()" [disabled]="!createForm.title || !createForm.departmentId">Create</button>
           </div>
         </div>
       </div>
@@ -140,6 +154,14 @@ import { SearchFilterComponent, SearchFilterState } from '../../shared/component
             <div class="mb-3">
               <label class="form-label">Description</label>
               <textarea class="form-control" [(ngModel)]="editForm.description" rows="3"></textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Department</label>
+              <select class="form-select" [(ngModel)]="editForm.departmentId">
+                <option *ngFor="let dept of departments" [ngValue]="dept.id">
+                  {{ dept.name }}
+                </option>
+              </select>
             </div>
             <div class="mb-3">
               <label class="form-label">Assigned To</label>
@@ -183,6 +205,8 @@ import { SearchFilterComponent, SearchFilterState } from '../../shared/component
 export class TaskListComponent implements OnInit {
   tasks: Task[] = [];
   employees: Employee[] = [];
+  departments: Department[] = [];
+  departmentFilterOptions: { value: string; label: string }[] = [];
 
   currentPage = 0;
   pageSize = 5;
@@ -193,14 +217,15 @@ export class TaskListComponent implements OnInit {
   sortDirection = 'asc';
   globalSearch = '';
   statusFilter = '';
+  departmentFilter = '';
 
   showCreateModal = false;
   showEditModal = false;
   showDeleteConfirm = false;
   deleteTargetId = 0;
 
-  createForm = { title: '', description: '', assignedToId: 0 };
-  editForm = { id: 0, title: '', description: '', assignedToId: 0, taskStatusId: 1 };
+  createForm = { title: '', description: '', assignedToId: 0, departmentId: 0 };
+  editForm = { id: 0, title: '', description: '', assignedToId: 0, taskStatusId: 1, departmentId: 0 };
 
   loading = false;
   error = '';
@@ -208,11 +233,13 @@ export class TaskListComponent implements OnInit {
   constructor(
     private taskService: TaskService,
     private employeeService: EmployeeService,
+    private departmentService: DepartmentService,
     public authService: AuthService
   ) {}
 
   ngOnInit() {
     this.loadEmployees();
+    this.loadDepartments();
     this.loadTasks();
   }
 
@@ -224,9 +251,21 @@ export class TaskListComponent implements OnInit {
     });
   }
 
+  loadDepartments() {
+    this.departmentService.getAll().subscribe({
+      next: (res) => {
+        if (res.success) {
+          this.departments = res.data;
+          this.departmentFilterOptions = res.data.map(d => ({ value: d.id.toString(), label: d.name }));
+        }
+      }
+    });
+  }
+
   onFilterSearch(state: SearchFilterState) {
     this.globalSearch = state.globalSearch;
     this.statusFilter = state.extraFilter;
+    this.departmentFilter = state.secondExtraFilter;
     this.sortBy = state.sortBy;
     this.sortDirection = state.sortDirection;
     this.pageSize = state.pageSize;
@@ -248,7 +287,10 @@ export class TaskListComponent implements OnInit {
     };
 
     if (this.statusFilter) {
-      params.filters = [{ field: 'taskStatusId', operator: 'EQUALS', value: this.statusFilter }];
+      params.filters!.push({ field: 'taskStatusId', operator: 'EQUALS', value: this.statusFilter });
+    }
+    if (this.departmentFilter) {
+      params.filters!.push({ field: 'departmentId', operator: 'EQUALS', value: this.departmentFilter });
     }
 
     this.taskService.getFiltered(params).subscribe({
@@ -278,7 +320,7 @@ export class TaskListComponent implements OnInit {
   }
 
   openCreateModal() {
-    this.createForm = { title: '', description: '', assignedToId: 0 };
+    this.createForm = { title: '', description: '', assignedToId: 0, departmentId: 0 };
     this.showCreateModal = true;
   }
 
@@ -302,7 +344,8 @@ export class TaskListComponent implements OnInit {
       title: task.title,
       description: task.description,
       assignedToId: task.assignedToId,
-      taskStatusId: task.taskStatusId
+      taskStatusId: task.taskStatusId,
+      departmentId: task.departmentId
     };
     this.showEditModal = true;
   }

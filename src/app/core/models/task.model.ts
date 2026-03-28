@@ -13,6 +13,8 @@ export interface Task {
   assignedToName: string;
   taskStatusId: number;
   statusName: string;
+  departmentId: number;
+  departmentName: string;
   createdAt: string;
   updatedAt: string;
   createdBy: string;
@@ -23,6 +25,7 @@ export interface CreateTask {
   title: string;
   description: string;
   assignedToId: number;
+  departmentId: number;
 }
 
 export interface UpdateTask {
@@ -30,6 +33,7 @@ export interface UpdateTask {
   description?: string;
   assignedToId?: number;
   taskStatusId?: number;
+  departmentId?: number;
 }
 
 export interface Employee {

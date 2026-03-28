@@ -15,6 +15,7 @@ export interface FilterOption {
 export interface SearchFilterState {
   globalSearch: string;
   extraFilter: string;
+  secondExtraFilter: string;
   sortBy: string;
   sortDirection: string;
   pageSize: number;
@@ -38,6 +39,13 @@ export interface SearchFilterState {
             <select class="form-select" [(ngModel)]="extraFilter" (change)="onFilterChange()">
               <option value="">All</option>
               <option *ngFor="let opt of filterOptions" [value]="opt.value">{{ opt.label }}</option>
+            </select>
+          </div>
+          <div class="col-md-2" *ngIf="secondFilterLabel && secondFilterOptions.length">
+            <label class="form-label">{{ secondFilterLabel }}</label>
+            <select class="form-select" [(ngModel)]="secondExtraFilter" (change)="onFilterChange()">
+              <option value="">All</option>
+              <option *ngFor="let opt of secondFilterOptions" [value]="opt.value">{{ opt.label }}</option>
             </select>
           </div>
           <div class="col-md-2">
@@ -73,12 +81,15 @@ export class SearchFilterComponent {
   @Input() sortOptions: SortOption[] = [{ value: 'id', label: 'ID' }];
   @Input() filterLabel = '';
   @Input() filterOptions: FilterOption[] = [];
+  @Input() secondFilterLabel = '';
+  @Input() secondFilterOptions: FilterOption[] = [];
 
   @Output() search = new EventEmitter<SearchFilterState>();
   @Output() filterChange = new EventEmitter<SearchFilterState>();
 
   globalSearch = '';
   extraFilter = '';
+  secondExtraFilter = '';
   sortBy = 'id';
   sortDirection = 'asc';
   pageSize = 5;
@@ -87,6 +98,7 @@ export class SearchFilterComponent {
     return {
       globalSearch: this.globalSearch,
       extraFilter: this.extraFilter,
+      secondExtraFilter: this.secondExtraFilter,
       sortBy: this.sortBy,
       sortDirection: this.sortDirection,
       pageSize: this.pageSize
